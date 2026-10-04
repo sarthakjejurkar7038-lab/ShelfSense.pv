@@ -1,23 +1,27 @@
 # ShelfSense
 
 Inventory, expiry management and local deals platform for Indian retailers.
+Helps stores find products close to expiry, discount them, and sell them
+to nearby customers before they become waste.
 
 ## Status
-Early development (MVP phase 1).
+Early development: backend skeleton.
 
 ## Tech stack
-Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, Next.js (frontend, later)
+- Backend: Python, FastAPI, SQLAlchemy, Alembic, PostgreSQL
+- Frontend: Next.js (TypeScript), Tailwind (planned)
 
-## Run locally
-1. cd backend
-2. python -m venv .venv, then activate it
-3. pip install -r requirements.txt
-4. copy .env.example to .env and fill in values
-5. uvicorn app.main:app --reload
-6. open http://127.0.0.1:8000/docs
+## Project structure
+- `backend/`  FastAPI API
+- `frontend/` Next.js app (planned)
+- `docs/`     documentation
 
-## Run tests
-cd backend, then run: pytest
+## Run the backend locally
+1. `cd backend`
+2. Create and activate a virtual environment
+3. `pip install -r requirements.txt`
+4. `uvicorn app.main:app --reload`
+5. Open http://127.0.0.1:8000/docs
 
 ## License
 Proprietary. All rights reserved. See LICENSE.
