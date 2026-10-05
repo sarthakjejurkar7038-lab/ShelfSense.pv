@@ -1,3 +1,4 @@
+from app.core.deps import get_current_user
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy import select
@@ -27,3 +28,7 @@ def login(form: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get
     if not user or not user.is_active or not verify_password(form.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Wrong email or password")
     return Token(access_token=create_access_token(user.id, user.role))
+
+@router.get("/me", response_model=UserOut)
+def me(user: User = Depends(get_current_user)):
+    return user
