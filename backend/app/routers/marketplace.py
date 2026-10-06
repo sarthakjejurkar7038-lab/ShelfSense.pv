@@ -1,3 +1,4 @@
+from app.services.orders import release_expired
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -24,8 +25,12 @@ def nearby_deals(
     category: str | None = None,
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
+    
 ):
+    release_expired(db)
+    
     rows = db.execute(
+        
         select(Deal, InventoryBatch, Product, Category, Store)
         .join(InventoryBatch, Deal.batch_id == InventoryBatch.id)
         .join(Product, InventoryBatch.product_id == Product.id)

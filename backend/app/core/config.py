@@ -4,6 +4,7 @@ class Settings(BaseSettings):
     database_url: str
     secret_key: str
     access_token_minutes: int = 30
+    reservation_minutes: int = 120
     model_config = SettingsConfigDict(env_file=".env")
 
 settings = Settings()
