@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import AddStock from "@/components/AddStock";
+import CsvImport from "@/components/CsvImport";
 import DealsPanel from "@/components/DealsPanel";
 
 export default function MerchantTools({
@@ -20,7 +21,8 @@ export default function MerchantTools({
 
   return (
     <>
-      <AddStock storeId={storeId} onDone={changed} />
+      <AddStock storeId={storeId} refreshKey={tick} onDone={changed} />
+      <CsvImport storeId={storeId} onDone={changed} />
       <DealsPanel storeId={storeId} refreshKey={tick} onChanged={onChanged} />
     </>
   );

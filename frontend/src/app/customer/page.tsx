@@ -1,5 +1,5 @@
 "use client";
-
+import Impact from "@/components/Impact";
 import { useEffect, useState } from "react";
 import { api, logout } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
@@ -165,6 +165,8 @@ export default function CustomerPage() {
       <div className="max-w-3xl mx-auto p-4 space-y-6">
         {msg && <p className="bg-green-100 text-green-800 rounded-lg p-3">{msg}</p>}
         {err && <p className="bg-red-100 text-red-700 rounded-lg p-3">{err}</p>}
+        <Impact role="customer"
+          refreshKey={orders.filter((o) => o.status === "completed").length} />
 
         <section className="bg-white rounded-xl shadow p-4">
           <h2 className="font-semibold mb-3">Find deals</h2>

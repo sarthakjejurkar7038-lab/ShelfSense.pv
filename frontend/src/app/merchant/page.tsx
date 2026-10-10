@@ -1,7 +1,7 @@
 
 
 "use client";
-
+import Impact from "@/components/Impact";
 import NotificationBell from "@/components/NotificationBell";
 import StoreSettings from "@/components/StoreSettings";
 import MerchantTools from "@/components/MerchantTools";
@@ -213,6 +213,8 @@ export default function MerchantPage() {
                 </button>
               </form>
             </section>
+            <Impact role="merchant" storeId={store.id}
+              refreshKey={orders.filter((o) => o.status === "completed").length} />
             <StoreSettings storeId={store.id} onChanged={loadAll} />
             <MerchantTools storeId={store.id} onChanged={loadAll} />
             <section className="bg-white rounded-xl shadow p-4 overflow-x-auto">

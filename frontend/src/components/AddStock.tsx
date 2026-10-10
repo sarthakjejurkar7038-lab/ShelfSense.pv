@@ -2,19 +2,31 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
+import BarcodeScanner from "@/components/BarcodeScanner";
 
 type Category = { id: number; name: string };
 type Product = { id: number; name: string; unit: string; mrp: string };
+type Lookup = {
+  source: string;
+  barcode: string;
+  product_id: number | null;
+  name: string | null;
+  brand: string | null;
+  unit: string | null;
+};
 
 export default function AddStock({
   storeId,
+  refreshKey,
   onDone,
 }: {
   storeId: number;
+  refreshKey: number;
   onDone: () => void;
 }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [scanning, setScanning] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [p, setP] = useState({
@@ -48,14 +60,42 @@ export default function AddStock({
   useEffect(() => {
     loadLists();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storeId]);
+  }, [storeId, refreshKey]);
+
+  async function onScanned(code: string) {
+    setScanning(false);
+    setErr("");
+    setMsg("");
+    try {
+      const r = await api<Lookup>(`/barcode/${code}?store_id=${storeId}`);
+      if (r.source === "store" && r.product_id) {
+        setB((prev) => ({ ...prev, product_id: String(r.product_id) }));
+        setMsg(`Found in your catalogue: ${r.name}. Enter the stock details on the right.`);
+      } else if (r.source === "openfoodfacts") {
+        setP((prev) => ({
+          ...prev,
+          barcode: code,
+          name: r.name ?? "",
+          brand: r.brand ?? "",
+          unit: r.unit ?? "",
+        }));
+        setMsg("Found details online. Please check them, add the MRP, then click Add product.");
+      } else {
+        setP((prev) => ({ ...prev, barcode: code }));
+        setMsg("New barcode. Fill in the product details on the left.");
+      }
+    } catch (e) {
+      setP((prev) => ({ ...prev, barcode: code }));
+      fail(e);
+    }
+  }
 
   async function addProduct(e: React.FormEvent) {
     e.preventDefault();
     setErr("");
     setMsg("");
     try {
-      await api("/products", {
+      const created = await api<Product>("/products", {
         method: "POST",
         body: JSON.stringify({
           store_id: storeId,
@@ -67,8 +107,9 @@ export default function AddStock({
           mrp: Number(p.mrp),
         }),
       });
-      setMsg("Product added. Now add its stock below.");
+      setMsg("Product added. Now add its stock on the right.");
       setP({ ...p, name: "", brand: "", barcode: "", unit: "", mrp: "" });
+      setB((prev) => ({ ...prev, product_id: String(created.id) }));
       await loadLists();
     } catch (e2) {
       fail(e2);
@@ -100,7 +141,15 @@ export default function AddStock({
 
   return (
     <section className="bg-white rounded-xl shadow p-4">
-      <h2 className="font-semibold mb-3">Add products and stock</h2>
+      <div className="flex items-center justify-between mb-3">
+        <h2 className="font-semibold">Add products and stock</h2>
+        <button onClick={() => setScanning(!scanning)}
+          className="border border-green-600 text-green-700 rounded px-3 py-1 text-sm">
+          {scanning ? "Close scanner" : "Scan barcode"}
+        </button>
+      </div>
+
+      {scanning && <BarcodeScanner onScan={onScanned} onClose={() => setScanning(false)} />}
       {msg && <p className="bg-green-100 text-green-800 rounded-lg p-2 mb-3 text-sm">{msg}</p>}
       {err && <p className="bg-red-100 text-red-700 rounded-lg p-2 mb-3 text-sm">{err}</p>}
 
