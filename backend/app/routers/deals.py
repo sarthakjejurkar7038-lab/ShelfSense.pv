@@ -1,3 +1,8 @@
+from app.models.engagement import Favorite
+from app.models.store import Store
+from app.services.notify import notify
+
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -87,6 +92,13 @@ def create_deal(data: DealCreate, db: Session = Depends(get_db),
     deal = Deal(batch_id=batch.id, store_id=batch.store_id,
                 deal_price=data.deal_price, quantity_limit=data.quantity_limit)
     db.add(deal)
+    store = db.get(Store, batch.store_id)
+    if store.status == "approved" and not store.is_paused:
+        pct = discount_pct(product.mrp, data.deal_price)
+        fans = db.scalars(select(Favorite.user_id).where(Favorite.store_id == store.id)).all()
+        for uid in fans:
+            notify(db, uid, "new_deal", f"New deal at {store.name}",
+                   f"{product.name} for ₹{data.deal_price} ({pct}% off).")
     db.commit()
     db.refresh(deal)
     return deal_out(deal, batch, product)

@@ -1,3 +1,4 @@
+from app.services.notify import notify
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -54,7 +55,7 @@ def create_order(data: OrderCreate, db: Session = Depends(get_db),
     if not deal or deal.status != "active":
         raise HTTPException(status_code=404, detail="Deal not available")
     store = db.get(Store, deal.store_id)
-    if not store or store.status != "approved":
+    if not store or store.status != "approved" or store.is_paused:
         raise HTTPException(status_code=404, detail="Deal not available")
     batch = db.get(InventoryBatch, deal.batch_id)
     product = db.get(Product, batch.product_id)
@@ -100,6 +101,8 @@ def create_order(data: OrderCreate, db: Session = Depends(get_db),
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=settings.reservation_minutes),
     )
     db.add(order)
+    notify(db, store.owner_id, "new_order", "New reservation",
+           f"{qty} x {product.name} reserved by a customer. Ask for the pickup code.")
     db.commit()
     db.refresh(order)
     return customer_view(db, order)
@@ -125,6 +128,9 @@ def cancel_order(order_id: int, db: Session = Depends(get_db),
         raise HTTPException(status_code=400, detail="Only reserved orders can be cancelled")
     order.status = "cancelled"
     restore_stock(db, order)
+    store = db.get(Store, order.store_id)
+    notify(db, store.owner_id, "order_cancelled", "Reservation cancelled",
+           f"A customer cancelled {order.quantity} x {order.product_name}. Stock is back.")
     db.commit()
     db.refresh(order)
     return customer_view(db, order)
@@ -173,6 +179,9 @@ def verify_pickup(data: VerifyPickup, db: Session = Depends(get_db),
     )
     order.status = "completed"
     order.completed_at = datetime.now(timezone.utc)
+    notify(db, order.customer_id, "order_completed", "Pickup completed",
+           f"You collected {order.quantity} x {order.product_name}. Enjoy!")
+
     db.commit()
     db.refresh(order)
     return order

@@ -49,3 +49,5 @@ class NearbyDealOut(BaseModel):
     store_name: str
     store_address: str
     distance_km: float
+    pickup_hours: str | None = None
+    is_favorite: bool = False

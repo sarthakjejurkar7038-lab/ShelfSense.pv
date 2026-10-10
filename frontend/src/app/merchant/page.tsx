@@ -1,4 +1,9 @@
+
+
 "use client";
+
+import NotificationBell from "@/components/NotificationBell";
+import StoreSettings from "@/components/StoreSettings";
 import MerchantTools from "@/components/MerchantTools";
 import { useEffect, useState } from "react";
 import { api, logout } from "@/lib/api";
@@ -134,6 +139,7 @@ export default function MerchantPage() {
       <header className="bg-white shadow-sm p-4 flex items-center justify-between">
         <h1 className="text-xl font-bold text-green-700">ShelfSense · Store owner</h1>
         <div className="text-sm">
+                      <NotificationBell />
           {user.email}{" "}
           <button onClick={logout} className="ml-2 text-green-700 underline">Log out</button>
         </div>
@@ -207,6 +213,7 @@ export default function MerchantPage() {
                 </button>
               </form>
             </section>
+            <StoreSettings storeId={store.id} onChanged={loadAll} />
             <MerchantTools storeId={store.id} onChanged={loadAll} />
             <section className="bg-white rounded-xl shadow p-4 overflow-x-auto">
               <h2 className="font-semibold mb-3">Stock and expiry</h2>

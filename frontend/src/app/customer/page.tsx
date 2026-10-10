@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, logout } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
+import NotificationBell from "@/components/NotificationBell";
 
 type Deal = {
   deal_id: number;
@@ -16,9 +17,12 @@ type Deal = {
   quantity_available: number;
   expiry_date: string;
   days_left: number;
+  store_id: number;
   store_name: string;
   store_address: string;
   distance_km: number;
+  pickup_hours: string | null;
+  is_favorite: boolean;
 };
 
 type Order = {
@@ -33,13 +37,21 @@ type Order = {
   expires_at: string;
 };
 
+type Category = { id: number; name: string };
+type FavStore = { id: number; name: string; address: string };
+
 export default function CustomerPage() {
   const user = useRequireRole("customer");
   const [lat, setLat] = useState("18.53");
   const [lng, setLng] = useState("73.86");
   const [radius, setRadius] = useState("5");
+  const [q, setQ] = useState("");
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState("distance");
+  const [categories, setCategories] = useState<Category[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [favs, setFavs] = useState<FavStore[]>([]);
   const [qty, setQty] = useState<Record<number, number>>({});
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -48,7 +60,10 @@ export default function CustomerPage() {
 
   async function loadDeals() {
     try {
-      setDeals(await api<Deal[]>(`/deals/nearby?lat=${lat}&lng=${lng}&radius_km=${radius}`));
+      const params = new URLSearchParams({ lat, lng, radius_km: radius, sort });
+      if (q.trim()) params.set("q", q.trim());
+      if (category) params.set("category", category);
+      setDeals(await api<Deal[]>(`/deals/nearby?${params.toString()}`));
     } catch (e) {
       fail(e);
     }
@@ -62,10 +77,20 @@ export default function CustomerPage() {
     }
   }
 
+  async function loadFavs() {
+    try {
+      setFavs(await api<FavStore[]>("/favorites"));
+    } catch (e) {
+      fail(e);
+    }
+  }
+
   useEffect(() => {
     if (user) {
+      api<Category[]>("/categories").then(setCategories).catch(fail);
       loadDeals();
       loadOrders();
+      loadFavs();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -78,6 +103,22 @@ export default function CustomerPage() {
       },
       () => setErr("Could not get your location. Type it in instead.")
     );
+  }
+
+  function search(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    loadDeals();
+  }
+
+  async function toggleFavorite(storeId: number, isFav: boolean) {
+    setErr("");
+    try {
+      await api(`/favorites/${storeId}`, { method: isFav ? "DELETE" : "POST" });
+      await Promise.all([loadDeals(), loadFavs()]);
+    } catch (e) {
+      fail(e);
+    }
   }
 
   async function reserve(deal: Deal) {
@@ -113,6 +154,7 @@ export default function CustomerPage() {
       <header className="bg-white shadow-sm p-4 flex items-center justify-between">
         <h1 className="text-xl font-bold text-green-700">ShelfSense</h1>
         <div className="text-sm">
+          <NotificationBell />
           {user.email}{" "}
           <button onClick={logout} className="ml-2 text-green-700 underline">
             Log out
@@ -125,33 +167,83 @@ export default function CustomerPage() {
         {err && <p className="bg-red-100 text-red-700 rounded-lg p-3">{err}</p>}
 
         <section className="bg-white rounded-xl shadow p-4">
-          <h2 className="font-semibold mb-3">Where are you?</h2>
-          <div className="flex flex-wrap gap-2 items-end">
-            <label className="text-sm">
-              Latitude
-              <input value={lat} onChange={(e) => setLat(e.target.value)}
-                className="block border rounded px-2 py-1 w-28" />
-            </label>
-            <label className="text-sm">
-              Longitude
-              <input value={lng} onChange={(e) => setLng(e.target.value)}
-                className="block border rounded px-2 py-1 w-28" />
-            </label>
-            <label className="text-sm">
-              Radius (km)
-              <input value={radius} onChange={(e) => setRadius(e.target.value)}
-                className="block border rounded px-2 py-1 w-20" />
-            </label>
-            <button onClick={findMe} className="border rounded px-3 py-1">Use my location</button>
-            <button onClick={loadDeals} className="bg-green-600 text-white rounded px-3 py-1">
-              Find deals
-            </button>
-          </div>
+          <h2 className="font-semibold mb-3">Find deals</h2>
+          <form onSubmit={search} className="space-y-3">
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search milk, bread, a store name..."
+              className="w-full border rounded-lg px-3 py-2"
+            />
+            <div className="flex flex-wrap gap-2 items-end">
+              <label className="text-sm">
+                Latitude
+                <input value={lat} onChange={(e) => setLat(e.target.value)}
+                  className="block border rounded px-2 py-1 w-28" />
+              </label>
+              <label className="text-sm">
+                Longitude
+                <input value={lng} onChange={(e) => setLng(e.target.value)}
+                  className="block border rounded px-2 py-1 w-28" />
+              </label>
+              <label className="text-sm">
+                Radius (km)
+                <input value={radius} onChange={(e) => setRadius(e.target.value)}
+                  className="block border rounded px-2 py-1 w-20" />
+              </label>
+              <button type="button" onClick={findMe} className="border rounded px-3 py-1">
+                Use my location
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-2 items-end">
+              <label className="text-sm">
+                Category
+                <select value={category} onChange={(e) => setCategory(e.target.value)}
+                  className="block border rounded px-2 py-1">
+                  <option value="">All</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.name}>{c.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="text-sm">
+                Sort by
+                <select value={sort} onChange={(e) => setSort(e.target.value)}
+                  className="block border rounded px-2 py-1">
+                  <option value="distance">Nearest</option>
+                  <option value="discount">Biggest discount</option>
+                  <option value="expiry">Expiring soonest</option>
+                  <option value="price">Lowest price</option>
+                </select>
+              </label>
+              <button className="bg-green-600 text-white rounded px-4 py-1 font-semibold">
+                Search
+              </button>
+            </div>
+          </form>
         </section>
+
+        {favs.length > 0 && (
+          <section className="bg-white rounded-xl shadow p-4">
+            <h2 className="font-semibold mb-2">My favourite stores</h2>
+            <p className="text-xs text-gray-500 mb-2">
+              You get a notification when these stores post a new deal.
+            </p>
+            {favs.map((f) => (
+              <div key={f.id} className="flex items-center justify-between border-t py-2 text-sm">
+                <span>{f.name} · {f.address}</span>
+                <button onClick={() => toggleFavorite(f.id, true)}
+                  className="text-red-600 underline">
+                  Remove
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
 
         <section>
           <h2 className="font-semibold mb-3">Deals near you</h2>
-          {deals.length === 0 && <p className="text-gray-500">No deals found nearby right now.</p>}
+          {deals.length === 0 && <p className="text-gray-500">No deals found. Try a bigger radius or clear the search.</p>}
           <div className="space-y-3">
             {deals.map((d) => (
               <div key={d.deal_id} className="bg-white rounded-xl shadow p-4">
@@ -162,7 +254,17 @@ export default function CustomerPage() {
                     </p>
                     <p className="text-sm text-gray-600">
                       {d.store_name} · {d.distance_km} km · {d.store_address}
+                      <button
+                        onClick={() => toggleFavorite(d.store_id, d.is_favorite)}
+                        className="ml-2"
+                        title={d.is_favorite ? "Remove favourite" : "Add to favourites"}
+                      >
+                        {d.is_favorite ? "★" : "☆"}
+                      </button>
                     </p>
+                    {d.pickup_hours && (
+                      <p className="text-sm text-gray-600">Pickup hours: {d.pickup_hours}</p>
+                    )}
                     <p className="text-sm text-red-600">
                       Expires {d.expiry_date} ({d.days_left} day{d.days_left === 1 ? "" : "s"} left)
                     </p>

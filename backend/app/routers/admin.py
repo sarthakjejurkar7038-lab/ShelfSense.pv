@@ -1,3 +1,4 @@
+from app.services.notify import notify
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -16,6 +17,8 @@ def set_status(db: Session, store_id: int, status: str) -> Store:
     if not store:
         raise HTTPException(status_code=404, detail="Store not found")
     store.status = status
+    notify(db, store.owner_id, "store_status", f"Store {status}",
+           f"Your store {store.name} is now {status}.")
     db.commit()
     db.refresh(store)
     return store

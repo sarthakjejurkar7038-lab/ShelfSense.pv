@@ -3,3 +3,4 @@ from app.models.store import Store
 from app.models.catalog import Category, Product, InventoryBatch
 from app.models.deal import Deal
 from app.models.order import Order
+from app.models.engagement import Favorite, Notification
