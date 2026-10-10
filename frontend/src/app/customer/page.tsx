@@ -1,4 +1,5 @@
 "use client";
+import OrderFeedback from "@/components/OrderFeedback";
 import Impact from "@/components/Impact";
 import { useEffect, useState } from "react";
 import { api, logout } from "@/lib/api";
@@ -23,6 +24,8 @@ type Deal = {
   distance_km: number;
   pickup_hours: string | null;
   is_favorite: boolean;
+  store_rating: number | null;
+  store_rating_count: number;
 };
 
 type Order = {
@@ -34,6 +37,8 @@ type Order = {
   total: string;
   status: string;
   pickup_code: string | null;
+  reviewed: boolean;
+  reported: boolean;
   expires_at: string;
 };
 
@@ -264,6 +269,12 @@ export default function CustomerPage() {
                         {d.is_favorite ? "★" : "☆"}
                       </button>
                     </p>
+                                        {d.store_rating !== null && (
+                      <p className="text-sm text-gray-600">
+                        ★ {d.store_rating.toFixed(1)} ({d.store_rating_count} rating
+                        {d.store_rating_count === 1 ? "" : "s"})
+                      </p>
+                    )}
                     {d.pickup_hours && (
                       <p className="text-sm text-gray-600">Pickup hours: {d.pickup_hours}</p>
                     )}
@@ -307,6 +318,10 @@ export default function CustomerPage() {
                 </div>
                 <p className="text-sm text-gray-600">{o.store_name} · {o.store_address}</p>
                 <p className="text-sm">Pay at store: ₹{Number(o.total).toFixed(2)}</p>
+                                {o.status === "completed" && (
+                  <OrderFeedback orderId={o.id} reviewed={o.reviewed}
+                    reported={o.reported} onDone={loadOrders} />
+                )}
                 {o.status === "reserved" && o.pickup_code && (
                   <div className="mt-2 flex items-center justify-between">
                     <p>

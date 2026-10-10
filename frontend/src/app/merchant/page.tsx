@@ -1,6 +1,7 @@
 
 
 "use client";
+import ReviewsPanel from "@/components/ReviewsPanel";
 import Impact from "@/components/Impact";
 import NotificationBell from "@/components/NotificationBell";
 import StoreSettings from "@/components/StoreSettings";
@@ -216,6 +217,7 @@ export default function MerchantPage() {
             <Impact role="merchant" storeId={store.id}
               refreshKey={orders.filter((o) => o.status === "completed").length} />
             <StoreSettings storeId={store.id} onChanged={loadAll} />
+            <ReviewsPanel storeId={store.id} />
             <MerchantTools storeId={store.id} onChanged={loadAll} />
             <section className="bg-white rounded-xl shadow p-4 overflow-x-auto">
               <h2 className="font-semibold mb-3">Stock and expiry</h2>

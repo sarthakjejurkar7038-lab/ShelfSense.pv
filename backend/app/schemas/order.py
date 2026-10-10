@@ -18,6 +18,8 @@ class OrderOut(BaseModel):
     total: Decimal
     status: str
     pickup_code: str | None
+    reviewed: bool = False
+    reported: bool = False
     expires_at: datetime
     created_at: datetime
 

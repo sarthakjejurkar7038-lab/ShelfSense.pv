@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import (admin, alerts, auth, barcode, dashboard, deals,
                          favorites, importer, impact, inventory, marketplace,
-                         notifications, orders, stores)
+                         notifications, orders, reports, reviews, stores)
 
 app = FastAPI(title="ShelfSense API")
 
@@ -26,6 +26,9 @@ app.include_router(alerts.router)
 app.include_router(impact.router)
 app.include_router(importer.router)
 app.include_router(barcode.router)
+app.include_router(reviews.router)
+app.include_router(reports.router)
+app.include_router(reports.admin_router)
 app.include_router(admin.router)
 
 

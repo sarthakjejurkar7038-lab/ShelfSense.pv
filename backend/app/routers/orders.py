@@ -1,3 +1,5 @@
+from app.models.feedback import Report, Review
+
 from app.services.notify import notify
 from datetime import datetime, timedelta, timezone
 
@@ -25,6 +27,8 @@ MAX_ACTIVE_ORDERS = 3
 
 def customer_view(db: Session, order: Order) -> OrderOut:
     store = db.get(Store, order.store_id)
+    reviewed = db.scalar(select(Review.id).where(Review.order_id == order.id)) is not None
+    reported = db.scalar(select(Report.id).where(Report.order_id == order.id)) is not None
     return OrderOut(
         id=order.id,
         store_name=store.name,
@@ -35,6 +39,8 @@ def customer_view(db: Session, order: Order) -> OrderOut:
         total=order.total,
         status=order.status,
         pickup_code=order.pickup_code if order.status == "reserved" else None,
+        reviewed=reviewed,
+        reported=reported,
         expires_at=order.expires_at,
         created_at=order.created_at,
     )

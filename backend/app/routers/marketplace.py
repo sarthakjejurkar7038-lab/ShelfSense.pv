@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user
@@ -7,6 +7,7 @@ from app.db.session import get_db
 from app.models.catalog import Category, InventoryBatch, Product
 from app.models.deal import Deal
 from app.models.engagement import Favorite
+from app.models.feedback import Review
 from app.models.store import Store
 from app.models.user import User
 from app.schemas.deal import NearbyDealOut
@@ -56,6 +57,13 @@ def nearby_deals(
 
     favorite_ids = set(db.scalars(
         select(Favorite.store_id).where(Favorite.user_id == user.id)).all())
+    ratings = {
+        store_id: (round(float(avg), 1), int(count))
+        for store_id, avg, count in db.execute(
+            select(Review.store_id, func.avg(Review.rating), func.count(Review.id))
+            .group_by(Review.store_id)
+        ).all()
+    }
     needle = (q or "").strip().lower()
 
     results = []
@@ -72,6 +80,7 @@ def nearby_deals(
             text = f"{product.name} {product.brand or ''} {store.name}".lower()
             if needle not in text:
                 continue
+        rating, rating_count = ratings.get(store.id, (None, 0))
         results.append(NearbyDealOut(
             deal_id=deal.id, product_name=product.name, brand=product.brand,
             category=cat.name, unit=product.unit, mrp=product.mrp,
@@ -83,6 +92,8 @@ def nearby_deals(
             distance_km=round(dist, 2),
             pickup_hours=store.pickup_hours,
             is_favorite=store.id in favorite_ids,
+            store_rating=rating,
+            store_rating_count=rating_count,
         ))
 
     results.sort(key=SORTS[sort])
