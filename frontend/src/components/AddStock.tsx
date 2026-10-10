@@ -1,0 +1,172 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { api } from "@/lib/api";
+
+type Category = { id: number; name: string };
+type Product = { id: number; name: string; unit: string; mrp: string };
+
+export default function AddStock({
+  storeId,
+  onDone,
+}: {
+  storeId: number;
+  onDone: () => void;
+}) {
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const [p, setP] = useState({
+    name: "", brand: "", barcode: "", unit: "", mrp: "", category_id: "",
+  });
+  const [b, setB] = useState({
+    product_id: "", batch_no: "", quantity: "", expiry_date: "", cost_price: "",
+  });
+
+  const fail = (e: unknown) =>
+    setErr(e instanceof Error ? e.message : "Something went wrong");
+
+  async function loadLists() {
+    try {
+      const [c, pr] = await Promise.all([
+        api<Category[]>("/categories"),
+        api<Product[]>(`/products?store_id=${storeId}`),
+      ]);
+      setCategories(c);
+      setProducts(pr);
+      setP((prev) =>
+        prev.category_id || c.length === 0
+          ? prev
+          : { ...prev, category_id: String(c[0].id) }
+      );
+    } catch (e) {
+      fail(e);
+    }
+  }
+
+  useEffect(() => {
+    loadLists();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeId]);
+
+  async function addProduct(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    try {
+      await api("/products", {
+        method: "POST",
+        body: JSON.stringify({
+          store_id: storeId,
+          category_id: Number(p.category_id),
+          name: p.name,
+          brand: p.brand || null,
+          barcode: p.barcode || null,
+          unit: p.unit,
+          mrp: Number(p.mrp),
+        }),
+      });
+      setMsg("Product added. Now add its stock below.");
+      setP({ ...p, name: "", brand: "", barcode: "", unit: "", mrp: "" });
+      await loadLists();
+    } catch (e2) {
+      fail(e2);
+    }
+  }
+
+  async function addBatch(e: React.FormEvent) {
+    e.preventDefault();
+    setErr("");
+    setMsg("");
+    try {
+      await api("/batches", {
+        method: "POST",
+        body: JSON.stringify({
+          product_id: Number(b.product_id),
+          batch_no: b.batch_no || null,
+          quantity: Number(b.quantity),
+          expiry_date: b.expiry_date,
+          cost_price: b.cost_price ? Number(b.cost_price) : null,
+        }),
+      });
+      setMsg("Stock added.");
+      setB({ ...b, batch_no: "", quantity: "", expiry_date: "", cost_price: "" });
+      onDone();
+    } catch (e2) {
+      fail(e2);
+    }
+  }
+
+  return (
+    <section className="bg-white rounded-xl shadow p-4">
+      <h2 className="font-semibold mb-3">Add products and stock</h2>
+      {msg && <p className="bg-green-100 text-green-800 rounded-lg p-2 mb-3 text-sm">{msg}</p>}
+      {err && <p className="bg-red-100 text-red-700 rounded-lg p-2 mb-3 text-sm">{err}</p>}
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <form onSubmit={addProduct} className="space-y-2">
+          <p className="text-sm font-medium">1. New product</p>
+          <input required placeholder="Name (e.g. Amul Milk)" value={p.name}
+            onChange={(e) => setP({ ...p, name: e.target.value })}
+            className="w-full border rounded px-3 py-2" />
+          <input placeholder="Brand (optional)" value={p.brand}
+            onChange={(e) => setP({ ...p, brand: e.target.value })}
+            className="w-full border rounded px-3 py-2" />
+          <input placeholder="Barcode (optional)" value={p.barcode}
+            onChange={(e) => setP({ ...p, barcode: e.target.value })}
+            className="w-full border rounded px-3 py-2" />
+          <div className="flex gap-2">
+            <input required placeholder="Unit (500 ml)" value={p.unit}
+              onChange={(e) => setP({ ...p, unit: e.target.value })}
+              className="w-1/2 border rounded px-3 py-2" />
+            <input required type="number" min="1" step="0.01" placeholder="MRP in ₹" value={p.mrp}
+              onChange={(e) => setP({ ...p, mrp: e.target.value })}
+              className="w-1/2 border rounded px-3 py-2" />
+          </div>
+          <select required value={p.category_id}
+            onChange={(e) => setP({ ...p, category_id: e.target.value })}
+            className="w-full border rounded px-3 py-2">
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <button className="w-full bg-green-600 text-white rounded-lg py-2 font-semibold">
+            Add product
+          </button>
+        </form>
+
+        <form onSubmit={addBatch} className="space-y-2">
+          <p className="text-sm font-medium">2. Add stock (a batch)</p>
+          <select required value={b.product_id}
+            onChange={(e) => setB({ ...b, product_id: e.target.value })}
+            className="w-full border rounded px-3 py-2">
+            <option value="">Choose a product</option>
+            {products.map((pr) => (
+              <option key={pr.id} value={pr.id}>{pr.name} ({pr.unit})</option>
+            ))}
+          </select>
+          <input placeholder="Batch number (optional)" value={b.batch_no}
+            onChange={(e) => setB({ ...b, batch_no: e.target.value })}
+            className="w-full border rounded px-3 py-2" />
+          <input required type="number" min="1" placeholder="Quantity" value={b.quantity}
+            onChange={(e) => setB({ ...b, quantity: e.target.value })}
+            className="w-full border rounded px-3 py-2" />
+          <label className="block text-sm text-gray-600">
+            Expiry date
+            <input required type="date" value={b.expiry_date}
+              onChange={(e) => setB({ ...b, expiry_date: e.target.value })}
+              className="w-full border rounded px-3 py-2 text-gray-900" />
+          </label>
+          <input type="number" min="0" step="0.01" placeholder="Your cost price in ₹ (optional)"
+            value={b.cost_price}
+            onChange={(e) => setB({ ...b, cost_price: e.target.value })}
+            className="w-full border rounded px-3 py-2" />
+          <button className="w-full bg-green-600 text-white rounded-lg py-2 font-semibold">
+            Add stock
+          </button>
+        </form>
+      </div>
+    </section>
+  );
+}

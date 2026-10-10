@@ -1,5 +1,5 @@
 "use client";
-
+import MerchantTools from "@/components/MerchantTools";
 import { useEffect, useState } from "react";
 import { api, logout } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
@@ -207,7 +207,7 @@ export default function MerchantPage() {
                 </button>
               </form>
             </section>
-
+            <MerchantTools storeId={store.id} onChanged={loadAll} />
             <section className="bg-white rounded-xl shadow p-4 overflow-x-auto">
               <h2 className="font-semibold mb-3">Stock and expiry</h2>
               {batches.length === 0 && (

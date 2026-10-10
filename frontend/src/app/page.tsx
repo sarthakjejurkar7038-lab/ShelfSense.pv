@@ -28,7 +28,7 @@ export default function Home() {
       const me = await api<User>("/auth/me");
       if (me.role === "merchant") router.push("/merchant");
       else if (me.role === "customer") router.push("/customer");
-      else setError("Admin tools are available in the API docs for now.");
+      else router.push("/admin");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong");
     } finally {

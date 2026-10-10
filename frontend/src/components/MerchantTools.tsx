@@ -1,0 +1,27 @@
+"use client";
+
+import { useState } from "react";
+import AddStock from "@/components/AddStock";
+import DealsPanel from "@/components/DealsPanel";
+
+export default function MerchantTools({
+  storeId,
+  onChanged,
+}: {
+  storeId: number;
+  onChanged: () => void;
+}) {
+  const [tick, setTick] = useState(0);
+
+  const changed = () => {
+    setTick((t) => t + 1);
+    onChanged();
+  };
+
+  return (
+    <>
+      <AddStock storeId={storeId} onDone={changed} />
+      <DealsPanel storeId={storeId} refreshKey={tick} onChanged={onChanged} />
+    </>
+  );
+}
