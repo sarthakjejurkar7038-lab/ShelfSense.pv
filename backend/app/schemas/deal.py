@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from pydantic import BaseModel, Field
 
@@ -7,6 +7,7 @@ class DealCreate(BaseModel):
     batch_id: int
     deal_price: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
     quantity_limit: int = Field(gt=0, le=100000)
+    duration_hours: int | None = Field(default=None, ge=1, le=72)
 
 
 class DealOut(BaseModel):
@@ -21,6 +22,7 @@ class DealOut(BaseModel):
     expiry_date: date
     days_left: int
     below_cost: bool
+    ends_at: datetime | None = None
 
 
 class SuggestionOut(BaseModel):
@@ -53,3 +55,4 @@ class NearbyDealOut(BaseModel):
     is_favorite: bool = False
     store_rating: float | None = None
     store_rating_count: int = 0
+    ends_at: datetime | None = None

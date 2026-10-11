@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { api, login, User } from "@/lib/api";
@@ -80,6 +81,13 @@ export default function Home() {
             {loading ? "Please wait..." : mode === "login" ? "Log in" : "Create account"}
           </button>
         </form>
+        {mode === "login" && (
+          <p className="mt-3 text-sm">
+            <Link href="/forgot" className="text-green-700 underline">
+              Forgot password?
+            </Link>
+          </p>
+        )}
 
         <button
           onClick={() => {

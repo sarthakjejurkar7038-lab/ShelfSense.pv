@@ -6,5 +6,11 @@ class Settings(BaseSettings):
     access_token_minutes: int = 30
     reservation_minutes: int = 120
     model_config = SettingsConfigDict(env_file=".env")
+    refresh_token_days: int = 30
+    reset_minutes: int = 30
+    frontend_url: str = "http://localhost:3000"
+    job_key: str = ""
+    resend_api_key: str = ""
+    mail_from: str = "ShelfSense <onboarding@resend.dev>"
 
 settings = Settings()

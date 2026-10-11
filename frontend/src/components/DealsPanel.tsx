@@ -24,6 +24,7 @@ type Deal = {
   expiry_date: string;
   days_left: number;
   below_cost: boolean;
+  ends_at: string | null;
 };
 
 type Suggestion = {
@@ -56,6 +57,7 @@ export default function DealsPanel({
   const [sugg, setSugg] = useState<Suggestion | null>(null);
   const [price, setPrice] = useState("");
   const [qty, setQty] = useState("");
+  const [hours, setHours] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
@@ -100,6 +102,7 @@ export default function DealsPanel({
       setOpenId(b.id);
       setPrice(suggested.toFixed(2));
       setQty(String(b.quantity_available));
+      setHours("");
     } catch (e) {
       fail(e);
     }
@@ -117,6 +120,7 @@ export default function DealsPanel({
           batch_id: openId,
           deal_price: Number(price),
           quantity_limit: Number(qty),
+          duration_hours: hours ? Number(hours) : null,
         }),
       });
       setMsg("Deal created. Customers nearby can see it once your store is approved.");
@@ -181,6 +185,17 @@ export default function DealsPanel({
             You decide the final price.
           </p>
           {sugg.warning && <p className="text-sm text-orange-700">{sugg.warning}</p>}
+                    <label className="text-sm block">
+            Deal length
+            <select value={hours} onChange={(e) => setHours(e.target.value)}
+              className="block border rounded px-2 py-1">
+              <option value="">Until sold out or stopped</option>
+              <option value="2">2 hours (flash sale)</option>
+              <option value="6">6 hours</option>
+              <option value="24">24 hours</option>
+              <option value="48">48 hours</option>
+            </select>
+          </label>
           <div className="flex flex-wrap gap-3">
             <label className="text-sm">
               Deal price (₹)
@@ -218,6 +233,11 @@ export default function DealsPanel({
               · {d.quantity_limit} units left
             </p>
             {d.below_cost && <p className="text-orange-700">Below your cost price</p>}
+                        {d.ends_at && d.status === "active" && (
+              <p className="text-gray-600">
+                Ends {new Date(d.ends_at).toLocaleString("en-IN")}
+              </p>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <span className="rounded-full bg-gray-100 px-2 py-0.5 text-xs">{d.status}</span>

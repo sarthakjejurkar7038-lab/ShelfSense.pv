@@ -1,4 +1,5 @@
 "use client";
+import Countdown from "@/components/Countdown";
 import ProfileCard from "@/components/ProfileCard";
 import OrderFeedback from "@/components/OrderFeedback";
 import Impact from "@/components/Impact";
@@ -25,6 +26,7 @@ type Deal = {
   distance_km: number;
   pickup_hours: string | null;
   is_favorite: boolean;
+  ends_at: string | null;
   store_rating: number | null;
   store_rating_count: number;
 };
@@ -283,6 +285,7 @@ export default function CustomerPage() {
                         {d.store_rating_count === 1 ? "" : "s"})
                       </p>
                     )}
+                    {d.ends_at && <Countdown endsAt={d.ends_at} />}
                     {d.pickup_hours && (
                       <p className="text-sm text-gray-600">Pickup hours: {d.pickup_hours}</p>
                     )}

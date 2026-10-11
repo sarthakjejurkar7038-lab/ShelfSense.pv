@@ -1,6 +1,4 @@
-from app.models.feedback import Report, Review
-
-from app.services.notify import notify
+import hmac
 from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -12,13 +10,17 @@ from app.core.deps import require_role
 from app.db.session import get_db
 from app.models.catalog import InventoryBatch, Product
 from app.models.deal import Deal
+from app.models.feedback import Report, Review
 from app.models.order import Order
 from app.models.store import Store
 from app.models.user import User
 from app.routers.inventory import owned_store_or_404
 from app.schemas.order import OrderCreate, OrderOut, StoreOrderOut, VerifyPickup
 from app.services.expiry import today_india
-from app.services.orders import generate_code, release_expired, restore_stock
+from app.services.notify import notify
+from app.services.orders import (assign_code_salt, pickup_code_for,
+                                 release_expired, restore_stock)
+from app.services.ratelimit import pickup_limiter
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
@@ -38,7 +40,7 @@ def customer_view(db: Session, order: Order) -> OrderOut:
         unit_price=order.unit_price,
         total=order.total,
         status=order.status,
-        pickup_code=order.pickup_code if order.status == "reserved" else None,
+        pickup_code=pickup_code_for(order) if order.status == "reserved" else None,
         reviewed=reviewed,
         reported=reported,
         expires_at=order.expires_at,
@@ -103,10 +105,11 @@ def create_order(data: OrderCreate, db: Session = Depends(get_db),
         quantity=qty,
         unit_price=deal.deal_price,
         total=deal.deal_price * qty,
-        pickup_code=generate_code(db, store.id),
         expires_at=datetime.now(timezone.utc) + timedelta(minutes=settings.reservation_minutes),
     )
     db.add(order)
+    db.flush()
+    assign_code_salt(db, order)
     notify(db, store.owner_id, "new_order", "New reservation",
            f"{qty} x {product.name} reserved by a customer. Ask for the pickup code.")
     db.commit()
@@ -158,14 +161,21 @@ def store_orders(store_id: int, status: str | None = None,
 def verify_pickup(data: VerifyPickup, db: Session = Depends(get_db),
                   user: User = Depends(require_role("merchant"))):
     owned_store_or_404(db, data.store_id, user)
+    key = str(user.id)
+    pickup_limiter.check(key)
     release_expired(db)
 
-    order = db.scalar(select(Order).where(
-        Order.store_id == data.store_id,
-        Order.pickup_code == data.code,
-        Order.status == "reserved",
-    ).with_for_update())
+    candidates = db.scalars(select(Order).where(
+        Order.store_id == data.store_id, Order.status == "reserved",
+    ).with_for_update()).all()
+    order = None
+    for candidate in candidates:
+        code = pickup_code_for(candidate)
+        if code and hmac.compare_digest(code, data.code):
+            order = candidate
+            break
     if not order:
+        pickup_limiter.fail(key)
         raise HTTPException(status_code=404, detail="Invalid or expired code")
 
     batch = db.get(InventoryBatch, order.batch_id)
@@ -187,7 +197,7 @@ def verify_pickup(data: VerifyPickup, db: Session = Depends(get_db),
     order.completed_at = datetime.now(timezone.utc)
     notify(db, order.customer_id, "order_completed", "Pickup completed",
            f"You collected {order.quantity} x {order.product_name}. Enjoy!")
-
     db.commit()
     db.refresh(order)
+    pickup_limiter.reset(key)
     return order

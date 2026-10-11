@@ -14,6 +14,7 @@ class Deal(Base):
     deal_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     quantity_limit: Mapped[int] = mapped_column(Integer)
     status: Mapped[str] = mapped_column(String(20), default="active")
+    ends_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

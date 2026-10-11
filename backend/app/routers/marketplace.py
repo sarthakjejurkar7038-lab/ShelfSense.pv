@@ -91,6 +91,7 @@ def nearby_deals(
             store_name=store.name, store_address=store.address,
             distance_km=round(dist, 2),
             pickup_hours=store.pickup_hours,
+            ends_at=deal.ends_at,
             is_favorite=store.id in favorite_ids,
             store_rating=rating,
             store_rating_count=rating_count,

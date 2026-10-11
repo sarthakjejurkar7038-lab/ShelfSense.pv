@@ -18,7 +18,8 @@ class Order(Base):
     unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2))
     status: Mapped[str] = mapped_column(String(20), default="reserved", index=True)
-    pickup_code: Mapped[str] = mapped_column(String(6), index=True)
+    pickup_code: Mapped[str | None] = mapped_column(String(6), nullable=True)
+    code_salt: Mapped[str | None] = mapped_column(String(16), nullable=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()

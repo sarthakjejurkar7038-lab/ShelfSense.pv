@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.routers import (admin, alerts, auth, barcode, dashboard, deals,
-                         favorites, importer, impact, inventory, manage,
+                         favorites, importer, impact, inventory, jobs, manage,
                          marketplace, notifications, orders, profile, reports,
                          reviews, stores)
 
@@ -26,6 +26,7 @@ app.include_router(orders.router)
 app.include_router(favorites.router)
 app.include_router(notifications.router)
 app.include_router(alerts.router)
+app.include_router(jobs.router)
 app.include_router(impact.router)
 app.include_router(importer.router)
 app.include_router(barcode.router)

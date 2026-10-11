@@ -1,7 +1,5 @@
-from app.models.engagement import Favorite
-from app.models.store import Store
-from app.services.notify import notify
-
+from datetime import datetime, time, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -11,14 +9,20 @@ from app.core.deps import require_role
 from app.db.session import get_db
 from app.models.catalog import Category, InventoryBatch, Product
 from app.models.deal import Deal
+from app.models.engagement import Favorite
+from app.models.store import Store
 from app.models.user import User
 from app.routers.inventory import owned_store_or_404
 from app.schemas.deal import DealCreate, DealOut, SuggestionOut
 from app.services.deals import (discount_pct, price_after_discount,
                                 suggested_discount_pct)
 from app.services.expiry import days_left, expiry_status
+from app.services.notify import notify
+from app.services.orders import release_expired
 
 router = APIRouter(prefix="/deals", tags=["deals"])
+
+INDIA = ZoneInfo("Asia/Kolkata")
 
 
 def batch_status(batch: InventoryBatch, category: Category) -> str:
@@ -39,6 +43,7 @@ def deal_out(deal: Deal, batch: InventoryBatch, product: Product) -> DealOut:
         expiry_date=batch.expiry_date,
         days_left=days_left(batch.expiry_date),
         below_cost=batch.cost_price is not None and deal.deal_price < batch.cost_price,
+        ends_at=deal.ends_at,
     )
 
 
@@ -74,6 +79,7 @@ def suggestion(batch_id: int, db: Session = Depends(get_db),
 @router.post("", response_model=DealOut, status_code=201)
 def create_deal(data: DealCreate, db: Session = Depends(get_db),
                 user: User = Depends(require_role("merchant"))):
+    release_expired(db)
     batch, product, category = load_batch(db, data.batch_id, user)
 
     if batch_status(batch, category) == "EXPIRED":
@@ -89,16 +95,27 @@ def create_deal(data: DealCreate, db: Session = Depends(get_db),
     if existing:
         raise HTTPException(status_code=400, detail="This batch already has an active deal")
 
+    ends_at = None
+    if data.duration_hours:
+        # a flash deal never runs past the end of the expiry day (India time)
+        last_moment = datetime.combine(batch.expiry_date + timedelta(days=1), time.min,
+                                       tzinfo=INDIA)
+        ends_at = min(datetime.now(timezone.utc) + timedelta(hours=data.duration_hours),
+                      last_moment)
+
     deal = Deal(batch_id=batch.id, store_id=batch.store_id,
-                deal_price=data.deal_price, quantity_limit=data.quantity_limit)
+                deal_price=data.deal_price, quantity_limit=data.quantity_limit,
+                ends_at=ends_at)
     db.add(deal)
+
     store = db.get(Store, batch.store_id)
     if store.status == "approved" and not store.is_paused:
         pct = discount_pct(product.mrp, data.deal_price)
+        until = f" Ends {ends_at.astimezone(INDIA):%d %b, %I:%M %p}." if ends_at else ""
         fans = db.scalars(select(Favorite.user_id).where(Favorite.store_id == store.id)).all()
         for uid in fans:
             notify(db, uid, "new_deal", f"New deal at {store.name}",
-                   f"{product.name} for ₹{data.deal_price} ({pct}% off).")
+                   f"{product.name} for ₹{data.deal_price} ({pct}% off).{until}")
     db.commit()
     db.refresh(deal)
     return deal_out(deal, batch, product)
@@ -108,6 +125,7 @@ def create_deal(data: DealCreate, db: Session = Depends(get_db),
 def my_deals(store_id: int, db: Session = Depends(get_db),
              user: User = Depends(require_role("merchant"))):
     owned_store_or_404(db, store_id, user)
+    release_expired(db)
     rows = db.execute(
         select(Deal, InventoryBatch, Product)
         .join(InventoryBatch, Deal.batch_id == InventoryBatch.id)
@@ -125,7 +143,8 @@ def stop_deal(deal_id: int, db: Session = Depends(get_db),
     if not deal:
         raise HTTPException(status_code=404, detail="Deal not found")
     batch, product, category = load_batch(db, deal.batch_id, user)
-    deal.status = "stopped"
-    db.commit()
-    db.refresh(deal)
+    if deal.status == "active":
+        deal.status = "stopped"
+        db.commit()
+        db.refresh(deal)
     return deal_out(deal, batch, product)
