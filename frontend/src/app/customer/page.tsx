@@ -1,4 +1,5 @@
 "use client";
+import ProfileCard from "@/components/ProfileCard";
 import OrderFeedback from "@/components/OrderFeedback";
 import Impact from "@/components/Impact";
 import { useEffect, useState } from "react";
@@ -63,9 +64,9 @@ export default function CustomerPage() {
 
   const fail = (e: unknown) => setErr(e instanceof Error ? e.message : "Something went wrong");
 
-  async function loadDeals() {
+    async function loadDeals(at?: { lat: string; lng: string }) {
     try {
-      const params = new URLSearchParams({ lat, lng, radius_km: radius, sort });
+            const params = new URLSearchParams({ lat: at?.lat ?? lat, lng: at?.lng ?? lng, radius_km: radius, sort });
       if (q.trim()) params.set("q", q.trim());
       if (category) params.set("category", category);
       setDeals(await api<Deal[]>(`/deals/nearby?${params.toString()}`));
@@ -170,6 +171,13 @@ export default function CustomerPage() {
       <div className="max-w-3xl mx-auto p-4 space-y-6">
         {msg && <p className="bg-green-100 text-green-800 rounded-lg p-3">{msg}</p>}
         {err && <p className="bg-red-100 text-red-700 rounded-lg p-3">{err}</p>}
+                <ProfileCard
+          onLocation={(a, b) => {
+            setLat(a);
+            setLng(b);
+            loadDeals({ lat: a, lng: b });
+          }}
+        />
         <Impact role="customer"
           refreshKey={orders.filter((o) => o.status === "completed").length} />
 

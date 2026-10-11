@@ -17,6 +17,8 @@ class Store(Base):
     status: Mapped[str] = mapped_column(String(20), default="pending")
     is_paused: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     pickup_hours: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    gst_number: Mapped[str | None] = mapped_column(String(15), nullable=True)
+    fssai_number: Mapped[str | None] = mapped_column(String(14), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

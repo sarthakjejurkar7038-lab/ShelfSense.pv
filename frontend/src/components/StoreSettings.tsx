@@ -11,6 +11,8 @@ type Store = {
   latitude: number | null;
   longitude: number | null;
   pickup_hours: string | null;
+  gst_number: string | null;
+  fssai_number: string | null;
   is_paused: boolean;
   status: string;
 };
@@ -24,7 +26,8 @@ export default function StoreSettings({
 }) {
   const [store, setStore] = useState<Store | null>(null);
   const [form, setForm] = useState({
-    name: "", address: "", pincode: "", latitude: "", longitude: "", pickup_hours: "",
+    name: "", address: "", pincode: "", latitude: "", longitude: "",
+    pickup_hours: "", gst_number: "", fssai_number: "",
   });
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
@@ -45,6 +48,8 @@ export default function StoreSettings({
         latitude: s.latitude?.toString() ?? "",
         longitude: s.longitude?.toString() ?? "",
         pickup_hours: s.pickup_hours ?? "",
+        gst_number: s.gst_number ?? "",
+        fssai_number: s.fssai_number ?? "",
       });
     } catch (e) {
       fail(e);
@@ -70,6 +75,8 @@ export default function StoreSettings({
           latitude: form.latitude ? Number(form.latitude) : null,
           longitude: form.longitude ? Number(form.longitude) : null,
           pickup_hours: form.pickup_hours || null,
+          gst_number: form.gst_number.trim().toUpperCase() || null,
+          fssai_number: form.fssai_number.trim() || null,
         }),
       });
       setMsg("Store details saved.");
@@ -157,6 +164,14 @@ export default function StoreSettings({
           <input placeholder="Pickup hours (e.g. 9am - 9pm)" value={form.pickup_hours}
             onChange={(e) => setForm({ ...form, pickup_hours: e.target.value })}
             className="border rounded px-3 py-2 sm:col-span-2" />
+          <input placeholder="GST number (optional, 15 characters)" maxLength={15}
+            value={form.gst_number}
+            onChange={(e) => setForm({ ...form, gst_number: e.target.value })}
+            className="border rounded px-3 py-2" />
+          <input placeholder="FSSAI licence (optional, 14 digits)" maxLength={14}
+            value={form.fssai_number}
+            onChange={(e) => setForm({ ...form, fssai_number: e.target.value })}
+            className="border rounded px-3 py-2" />
           <button className="bg-green-600 text-white rounded-lg py-2 font-semibold sm:col-span-2">
             Save changes
           </button>
