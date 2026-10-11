@@ -1,26 +1,132 @@
 @import "tailwindcss";
 
+@theme {
+  --color-green-50: #f0f8f4;
+  --color-green-100: #dcf0e5;
+  --color-green-200: #b9e1cb;
+  --color-green-300: #8bcaa9;
+  --color-green-400: #55ae82;
+  --color-green-500: #2f9a68;
+  --color-green-600: #1b7a4d;
+  --color-green-700: #16623e;
+  --color-green-800: #144e33;
+  --color-green-900: #113f2a;
+  --color-chalk: #f3f6f4;
+  --color-ink: #16221b;
+  --color-line: #d9e1dc;
+  --color-sticker: #ffd23f;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f3f6f4;
+  color: #16221b;
+  font-family: var(--font-body), ui-sans-serif, system-ui, "Segoe UI",
+    "Noto Sans Devanagari", Roboto, Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  min-height: 100vh;
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: #d9e1dc;
+  }
+
+  input.border,
+  select.border {
+    min-height: 2.75rem;
+    background-color: #fff;
+    border-color: #c5d0ca;
+  }
+
+  textarea.border {
+    background-color: #fff;
+    border-color: #c5d0ca;
+  }
+
+  :focus-visible {
+    outline: 2px solid #2f9a68;
+    outline-offset: 2px;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline-offset: 0;
+    border-color: #1b7a4d;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-[15px] font-semibold leading-none whitespace-nowrap active:translate-y-px disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-green-600 text-white hover:bg-green-700;
+  }
+  .btn-outline {
+    @apply border border-green-600 bg-white text-green-700 hover:bg-green-50;
+  }
+  .btn-ghost {
+    @apply text-gray-600 hover:bg-gray-100;
+  }
+  .btn-danger {
+    @apply border border-red-300 bg-white text-red-700 hover:bg-red-50;
+  }
+  .btn-sm {
+    @apply min-h-9 px-3 text-sm;
+  }
+  .input {
+    @apply block min-h-11 w-full rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-base text-ink placeholder:text-gray-400;
+  }
+  .panel {
+    @apply rounded-xl border border-line bg-white;
+  }
+  .sticker {
+    @apply inline-block rounded-sm bg-sticker px-2.5 py-1 text-sm font-bold leading-none text-ink;
+    transform: rotate(-2deg);
+    outline: 1.5px dashed rgb(22 34 27 / 0.4);
+    outline-offset: -3px;
+  }
+}
+
+@media (pointer: coarse) {
+  button.underline {
+    padding: 0.5rem 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

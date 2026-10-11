@@ -182,7 +182,7 @@ export default function ManageStock({
   }
 
   return (
-    <section className="bg-white rounded-xl shadow p-4">
+    <section className="panel p-4 sm:p-5">
       <details>
         <summary className="font-semibold cursor-pointer">
           Manage stock (edit, delete, write off)

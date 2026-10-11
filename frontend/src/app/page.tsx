@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Alert, Wordmark } from "@/components/ui";
 import { api, login, User } from "@/lib/api";
 
 export default function Home() {
@@ -10,6 +12,7 @@ export default function Home() {
   const [mode, setMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [show, setShow] = useState(false);
   const [role, setRole] = useState<"customer" | "merchant">("customer");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -38,67 +41,147 @@ export default function Home() {
   }
 
   return (
-    <main className="min-h-screen bg-green-50 text-gray-900 flex items-center justify-center p-4">
-      <div className="w-full max-w-sm bg-white rounded-2xl shadow p-6">
-        <h1 className="text-3xl font-bold text-green-700">ShelfSense</h1>
-        <p className="text-sm text-gray-600 mb-6">
-          Good food, fair prices, less waste.
-        </p>
-
-        <form onSubmit={submit} className="space-y-3">
-          <input
-            type="email"
-            required
-            placeholder="Email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full border rounded-lg px-3 py-2"
-          />
-          <input
-            type="password"
-            required
-            minLength={8}
-            placeholder="Password (8+ characters)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full border rounded-lg px-3 py-2"
-          />
-          {mode === "register" && (
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as "customer" | "merchant")}
-              className="w-full border rounded-lg px-3 py-2"
-            >
-              <option value="customer">I am a customer</option>
-              <option value="merchant">I am a store owner</option>
-            </select>
-          )}
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          <button
-            disabled={loading}
-            className="w-full bg-green-600 text-white rounded-lg py-2 font-semibold disabled:opacity-50"
-          >
-            {loading ? "Please wait..." : mode === "login" ? "Log in" : "Create account"}
-          </button>
-        </form>
-        {mode === "login" && (
-          <p className="mt-3 text-sm">
-            <Link href="/forgot" className="text-green-700 underline">
-              Forgot password?
-            </Link>
+    <main className="min-h-screen lg:grid lg:grid-cols-[1.05fr_1fr]">
+      <section className="hidden bg-green-700 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <Wordmark light />
+        <div>
+          <h1 className="max-w-md text-5xl font-bold leading-tight">
+            Sell it before it expires.
+          </h1>
+          <p className="mt-4 max-w-md text-lg text-green-100">
+            ShelfSense shows store owners which stock is close to its date, and helps
+            them offer it at a fair price to people nearby.
           </p>
-        )}
 
-        <button
-          onClick={() => {
-            setMode(mode === "login" ? "register" : "login");
-            setError("");
-          }}
-          className="mt-4 text-sm text-green-700 underline"
-        >
-          {mode === "login" ? "New here? Create an account" : "Already have an account? Log in"}
-        </button>
-      </div>
+          <div className="panel mt-10 max-w-sm border-l-4 border-l-red-600 p-5 text-ink">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-lg font-semibold leading-snug">Fresh milk</p>
+                <p className="text-sm text-gray-500">500 ml</p>
+                <p className="mt-1 text-sm font-semibold text-red-700">Expires tomorrow</p>
+              </div>
+              <div className="text-right">
+                <p className="text-3xl font-bold text-green-700">₹18</p>
+                <p className="text-sm text-gray-400 line-through">₹30</p>
+              </div>
+            </div>
+            <div className="mt-4">
+              <span className="sticker">40% off</span>
+            </div>
+          </div>
+        </div>
+        <p className="text-sm text-green-200">Made for grocery, dairy and bakery stores.</p>
+      </section>
+
+      <section className="flex min-h-screen items-center justify-center px-5 py-10 lg:min-h-0">
+        <div className="w-full max-w-sm">
+          <div className="mb-8 lg:hidden">
+            <Wordmark />
+            <h1 className="mt-4 text-3xl font-bold leading-tight">
+              Sell it before it expires.
+            </h1>
+            <p className="mt-2 text-gray-600">
+              Find fair-priced food near you, or sell stock that is close to its date.
+            </p>
+          </div>
+
+          <h2 className="text-2xl font-bold">
+            {mode === "login" ? "Log in" : "Create your account"}
+          </h2>
+
+          <form onSubmit={submit} className="mt-6 space-y-4">
+            {mode === "register" && (
+              <fieldset>
+                <legend className="mb-2 text-sm font-semibold text-gray-700">I am a</legend>
+                <div className="grid grid-cols-2 gap-2">
+                  {(["customer", "merchant"] as const).map((r) => (
+                    <button
+                      type="button"
+                      key={r}
+                      aria-pressed={role === r}
+                      onClick={() => setRole(r)}
+                      className={`rounded-lg border px-3 py-3 text-left text-sm font-semibold ${
+                        role === r
+                          ? "border-green-600 bg-green-50 text-green-800"
+                          : "border-gray-300 bg-white text-gray-700"
+                      }`}
+                    >
+                      {r === "customer" ? "Shopper" : "Store owner"}
+                      <span className="block text-xs font-normal text-gray-500">
+                        {r === "customer" ? "Find deals nearby" : "Sell stock close to its date"}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
+
+            <label className="block text-sm font-semibold text-gray-700">
+              Email
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="input mt-1 font-normal"
+              />
+            </label>
+
+            <label className="block text-sm font-semibold text-gray-700">
+              Password
+              <span className="relative mt-1 block">
+                <input
+                  type={show ? "text" : "password"}
+                  required
+                  minLength={8}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  placeholder="At least 8 characters"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="input pr-12 font-normal"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShow(!show)}
+                  aria-label={show ? "Hide password" : "Show password"}
+                  className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center text-gray-500"
+                >
+                  {show ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </span>
+            </label>
+
+            {error && <Alert kind="error">{error}</Alert>}
+
+            <button disabled={loading} className="btn btn-primary w-full">
+              {loading ? "Please wait" : mode === "login" ? "Log in" : "Create account"}
+            </button>
+          </form>
+
+          {mode === "login" && (
+            <p className="mt-4 text-sm">
+              <Link href="/forgot" className="font-semibold text-green-700 underline">
+                Forgot password?
+              </Link>
+            </p>
+          )}
+
+          <p className="mt-6 text-sm text-gray-600">
+            {mode === "login" ? "New to ShelfSense? " : "Already have an account? "}
+            <button
+              type="button"
+              onClick={() => {
+                setMode(mode === "login" ? "register" : "login");
+                setError("");
+              }}
+              className="font-semibold text-green-700 underline"
+            >
+              {mode === "login" ? "Create an account" : "Log in"}
+            </button>
+          </p>
+        </div>
+      </section>
     </main>
   );
 }

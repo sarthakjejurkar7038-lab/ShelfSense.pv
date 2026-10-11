@@ -1,9 +1,11 @@
 "use client";
 
+import { Flag, Store as StoreIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { api, logout } from "@/lib/api";
+import { api } from "@/lib/api";
 import { useRequireRole } from "@/lib/auth";
-import NotificationBell from "@/components/NotificationBell";
+import AppShell, { type Tab } from "@/components/AppShell";
+import { Alert, Badge, Empty, PageLoading, statusLabel, statusTone } from "@/components/ui";
 
 type Store = {
   id: number;
@@ -11,6 +13,8 @@ type Store = {
   address: string;
   pincode: string;
   status: string;
+  gst_number: string | null;
+  fssai_number: string | null;
 };
 
 type Report = {
@@ -83,117 +87,113 @@ export default function AdminPage() {
     }
   }
 
-  if (!user) return <p className="p-6">Loading...</p>;
+  if (!user) return <PageLoading />;
+
+  const tabs: Tab[] = [
+    { id: "stores", label: "Stores", icon: StoreIcon },
+    { id: "reports", label: "Problem reports", icon: Flag },
+  ];
 
   return (
-    <main className="min-h-screen bg-gray-50 text-gray-900">
-      <header className="bg-white shadow-sm p-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold text-green-700">ShelfSense · Admin</h1>
-        <div className="text-sm">
-          <NotificationBell />
-          {user.email}{" "}
-          <button onClick={logout} className="ml-2 text-green-700 underline">Log out</button>
-        </div>
-      </header>
+    <AppShell
+      role="Admin"
+      email={user.email}
+      tabs={tabs}
+      active={tab}
+      onTab={(t) => setTab(t as "stores" | "reports")}
+    >
+      {err && <Alert kind="error">{err}</Alert>}
 
-      <div className="max-w-3xl mx-auto p-4 space-y-4">
-        <div className="flex gap-2">
-          {(["stores", "reports"] as const).map((t) => (
-            <button key={t} onClick={() => setTab(t)}
-              className={`rounded px-4 py-1 ${
-                tab === t ? "bg-green-600 text-white" : "border"
-              }`}>
-              {t === "stores" ? "Stores" : "Problem reports"}
-            </button>
-          ))}
-        </div>
-
-        {err && <p className="bg-red-100 text-red-700 rounded-lg p-3">{err}</p>}
-
-        {tab === "stores" && (
-          <>
-            <label className="text-sm">
-              Show stores that are:{" "}
-              <select value={storeStatus} onChange={(e) => setStoreStatus(e.target.value)}
-                className="border rounded px-2 py-1">
-                <option value="pending">pending</option>
-                <option value="approved">approved</option>
-                <option value="suspended">suspended</option>
+      {tab === "stores" && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold">Stores</h1>
+            <label className="text-sm text-gray-700">
+              Show{" "}
+              <select value={storeStatus} onChange={(e) => setStoreStatus(e.target.value)} className="input inline-block w-auto">
+                <option value="pending">Waiting for approval</option>
+                <option value="approved">Approved</option>
+                <option value="suspended">Suspended</option>
               </select>
             </label>
-            {stores.length === 0 && <p className="text-gray-500">No stores in this list.</p>}
+          </div>
+          {stores.length === 0 && <Empty title="No stores in this list" />}
+          <div className="grid gap-3 md:grid-cols-2">
             {stores.map((s) => (
-              <div key={s.id}
-                className="bg-white rounded-xl shadow p-4 flex items-center justify-between">
-                <div>
-                  <p className="font-semibold">{s.name}</p>
-                  <p className="text-sm text-gray-600">{s.address} · {s.pincode}</p>
+              <article key={s.id} className="panel p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-semibold">{s.name}</h2>
+                    <p className="text-sm text-gray-600">{s.address}</p>
+                    <p className="text-sm text-gray-500">PIN {s.pincode}</p>
+                    <p className="mt-1 text-xs text-gray-500">
+                      GST {s.gst_number ?? "not given"}, FSSAI {s.fssai_number ?? "not given"}
+                    </p>
+                  </div>
+                  <Badge tone={statusTone(s.status)}>{statusLabel(s.status)}</Badge>
                 </div>
-                <div className="flex gap-2">
+                <div className="mt-4 flex gap-2">
                   {s.status !== "approved" && (
-                    <button onClick={() => storeAction(s.id, "approve")}
-                      className="bg-green-600 text-white rounded px-3 py-1">Approve</button>
+                    <button onClick={() => storeAction(s.id, "approve")} className="btn btn-primary btn-sm">Approve</button>
                   )}
                   {s.status !== "suspended" && (
-                    <button onClick={() => storeAction(s.id, "suspend")}
-                      className="border border-red-600 text-red-600 rounded px-3 py-1">
-                      Suspend
-                    </button>
+                    <button onClick={() => storeAction(s.id, "suspend")} className="btn btn-danger btn-sm">Suspend</button>
                   )}
                 </div>
-              </div>
+              </article>
             ))}
-          </>
-        )}
+          </div>
+        </>
+      )}
 
-        {tab === "reports" && (
-          <>
-            <label className="text-sm">
-              Show reports that are:{" "}
-              <select value={reportStatus} onChange={(e) => setReportStatus(e.target.value)}
-                className="border rounded px-2 py-1">
-                <option value="open">open</option>
-                <option value="resolved">resolved</option>
-                <option value="dismissed">dismissed</option>
+      {tab === "reports" && (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-2xl font-bold">Problem reports</h1>
+            <label className="text-sm text-gray-700">
+              Show{" "}
+              <select value={reportStatus} onChange={(e) => setReportStatus(e.target.value)} className="input inline-block w-auto">
+                <option value="open">Open</option>
+                <option value="resolved">Resolved</option>
+                <option value="dismissed">Dismissed</option>
               </select>
             </label>
-            {reports.length === 0 && <p className="text-gray-500">No reports in this list.</p>}
+          </div>
+          {reports.length === 0 && <Empty title="No reports in this list" />}
+          <div className="grid gap-3 md:grid-cols-2">
             {reports.map((r) => (
-              <div key={r.id} className="bg-white rounded-xl shadow p-4 space-y-2">
-                <p className="font-semibold">
-                  {REASON_LABEL[r.reason] ?? r.reason} · {r.product_name}
-                </p>
-                <p className="text-sm text-gray-600">
-                  Store: {r.store_name} · Reported by: {r.customer_email} · Order #{r.order_id}
-                </p>
-                {r.details && <p className="text-sm">{r.details}</p>}
+              <article key={r.id} className="panel p-4 sm:p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h2 className="font-semibold">{REASON_LABEL[r.reason] ?? r.reason}</h2>
+                    <p className="text-sm text-gray-600">{r.product_name}, order #{r.order_id}</p>
+                  </div>
+                  <Badge tone={statusTone(r.status)}>{statusLabel(r.status)}</Badge>
+                </div>
+                <p className="mt-2 text-sm text-gray-600">Store: {r.store_name}</p>
+                <p className="text-sm text-gray-600">Reported by: {r.customer_email}</p>
+                {r.details && <p className="mt-2 text-sm">{r.details}</p>}
                 {r.status === "open" ? (
-                  <>
-                    <input placeholder="Note for the customer and store (optional)"
+                  <div className="mt-3 space-y-2">
+                    <input
+                      placeholder="Note for the customer and the store (optional)"
                       value={notes[r.id] ?? ""}
                       onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })}
-                      className="w-full border rounded px-3 py-1 text-sm" />
+                      className="input"
+                    />
                     <div className="flex gap-2">
-                      <button onClick={() => reportAction(r.id, "resolve")}
-                        className="bg-green-600 text-white rounded px-3 py-1 text-sm">
-                        Mark resolved
-                      </button>
-                      <button onClick={() => reportAction(r.id, "dismiss")}
-                        className="border rounded px-3 py-1 text-sm">
-                        Dismiss
-                      </button>
+                      <button onClick={() => reportAction(r.id, "resolve")} className="btn btn-primary btn-sm">Mark resolved</button>
+                      <button onClick={() => reportAction(r.id, "dismiss")} className="btn btn-outline btn-sm">Dismiss</button>
                     </div>
-                  </>
+                  </div>
                 ) : (
-                  <p className="text-sm text-gray-500">
-                    {r.status}{r.admin_note ? `: ${r.admin_note}` : ""}
-                  </p>
+                  r.admin_note && <p className="mt-2 text-sm text-gray-500">Admin note: {r.admin_note}</p>
                 )}
-              </div>
+              </article>
             ))}
-          </>
-        )}
-      </div>
-    </main>
+          </div>
+        </>
+      )}
+    </AppShell>
   );
 }

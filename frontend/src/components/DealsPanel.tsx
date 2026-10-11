@@ -146,7 +146,7 @@ export default function DealsPanel({
   }
 
   return (
-    <section className="bg-white rounded-xl shadow p-4">
+    <section className="panel p-4 sm:p-5">
       <h2 className="font-semibold mb-3">Deals</h2>
       {msg && <p className="bg-green-100 text-green-800 rounded-lg p-2 mb-3 text-sm">{msg}</p>}
       {err && <p className="bg-red-100 text-red-700 rounded-lg p-2 mb-3 text-sm">{err}</p>}

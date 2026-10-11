@@ -119,7 +119,7 @@ export default function StoreSettings({
   if (!store) return null;
 
   return (
-    <section className="bg-white rounded-xl shadow p-4">
+    <section className="panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Store settings</h2>
         <div className="flex gap-2">

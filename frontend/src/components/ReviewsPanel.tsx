@@ -44,7 +44,7 @@ export default function ReviewsPanel({ storeId }: { storeId: number }) {
   if (!reviews) return null;
 
   return (
-    <section className="bg-white rounded-xl shadow p-4">
+    <section className="panel p-4 sm:p-5">
       <h2 className="font-semibold mb-2">Customer feedback</h2>
       {reviews.count === 0 ? (
         <p className="text-sm text-gray-500">No ratings yet. They appear after customers collect their orders.</p>

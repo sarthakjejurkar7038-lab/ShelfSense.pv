@@ -75,7 +75,7 @@ export default function CsvImport({
   }
 
   return (
-    <section className="bg-white rounded-xl shadow p-4">
+    <section className="panel p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Import stock from a file</h2>
         <button onClick={downloadTemplate} className="text-sm text-green-700 underline">

@@ -80,7 +80,7 @@ export default function ProfileCard({
   }
 
   return (
-    <section className="bg-white rounded-xl shadow p-4">
+    <section className="panel p-4 sm:p-5">
       <details>
         <summary className="font-semibold cursor-pointer">My profile and saved location</summary>
         {msg && <p className="mt-3 text-sm bg-green-100 text-green-800 rounded p-2">{msg}</p>}

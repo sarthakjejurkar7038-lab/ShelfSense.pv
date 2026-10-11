@@ -45,7 +45,7 @@ export default function Impact({
         ];
 
   return (
-    <section className="bg-white rounded-xl shadow p-4">
+    <section className="panel p-4 sm:p-5">
       <h2 className="font-semibold mb-3">Your impact</h2>
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {cards.map(([label, value]) => (

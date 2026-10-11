@@ -140,7 +140,7 @@ export default function AddStock({
   }
 
   return (
-    <section className="bg-white rounded-xl shadow p-4">
+    <section className="panel p-4 sm:p-5">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-semibold">Add products and stock</h2>
         <button onClick={() => setScanning(!scanning)}
