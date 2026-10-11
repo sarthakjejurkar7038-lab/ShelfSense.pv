@@ -12,5 +12,6 @@ class Settings(BaseSettings):
     job_key: str = ""
     resend_api_key: str = ""
     mail_from: str = "ShelfSense <onboarding@resend.dev>"
+    allowed_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
 
 settings = Settings()
