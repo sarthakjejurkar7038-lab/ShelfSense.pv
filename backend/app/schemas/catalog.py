@@ -1,6 +1,9 @@
 from datetime import date
 from decimal import Decimal
+from typing import Literal
 from pydantic import BaseModel, Field
+
+DateType = Literal["best_before", "use_by"]
 
 
 class CategoryOut(BaseModel):
@@ -9,6 +12,9 @@ class CategoryOut(BaseModel):
     watch_days: int
     discount_days: int
     urgent_days: int
+    lane: str
+    min_days_left: int
+    marketplace_allowed: bool
     model_config = {"from_attributes": True}
 
 
@@ -20,6 +26,7 @@ class ProductCreate(BaseModel):
     barcode: str | None = Field(default=None, max_length=32)
     unit: str = Field(min_length=1, max_length=20)
     mrp: Decimal = Field(gt=0, max_digits=10, decimal_places=2)
+    date_type: DateType = "best_before"
 
 
 class ProductOut(BaseModel):
@@ -31,6 +38,7 @@ class ProductOut(BaseModel):
     barcode: str | None
     unit: str
     mrp: Decimal
+    date_type: str
     model_config = {"from_attributes": True}
 
 
@@ -52,3 +60,5 @@ class BatchOut(BaseModel):
     expiry_date: date
     days_left: int
     status: str
+    listable: bool = False
+    list_note: str | None = None

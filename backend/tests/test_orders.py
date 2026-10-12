@@ -75,7 +75,9 @@ def test_cancelling_gives_the_stock_back(shop, client):
 
 def test_expired_batch_cannot_be_reserved(shop):
     w = shop.open(stock=5, expiry_in_days=-1)
-    assert reserve(shop.customer(), w.deal_id).status_code == 400
+    assert reserve(shop.customer(), w.deal_id).status_code == 404
+    assert shop.get(InventoryBatch, w.batch_id, "quantity_reserved") == 0
+    assert shop.get(Deal, w.deal_id, "quantity_limit") == 5
 
 
 def test_reservation_time_out_frees_the_stock(shop, client):

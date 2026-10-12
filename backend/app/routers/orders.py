@@ -4,11 +4,11 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
-
+from app.services.policy import block_reason
 from app.core.config import settings
 from app.core.deps import require_role
 from app.db.session import get_db
-from app.models.catalog import InventoryBatch, Product
+from app.models.catalog import Category, InventoryBatch, Product
 from app.models.deal import Deal
 from app.models.feedback import Report, Review
 from app.models.order import Order
@@ -16,7 +16,7 @@ from app.models.store import Store
 from app.models.user import User
 from app.routers.inventory import owned_store_or_404
 from app.schemas.order import OrderCreate, OrderOut, StoreOrderOut, VerifyPickup
-from app.services.expiry import today_india
+from app.services.expiry import days_left, today_india
 from app.services.notify import notify
 from app.services.orders import (assign_code_salt, pickup_code_for,
                                  release_expired, restore_stock)
@@ -67,6 +67,9 @@ def create_order(data: OrderCreate, db: Session = Depends(get_db),
         raise HTTPException(status_code=404, detail="Deal not available")
     batch = db.get(InventoryBatch, deal.batch_id)
     product = db.get(Product, batch.product_id)
+    category = db.get(Category, product.category_id)
+    if block_reason(category, days_left(batch.expiry_date)):
+        raise HTTPException(status_code=404, detail="Deal not available")
     qty = data.quantity
 
     # 1. take units from the deal (only if enough are left)

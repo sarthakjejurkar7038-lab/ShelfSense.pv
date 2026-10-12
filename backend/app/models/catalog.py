@@ -1,6 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
-from sqlalchemy import String, ForeignKey, DateTime, Date, Integer, Numeric, func
+from sqlalchemy import (Boolean, Date, DateTime, ForeignKey, Integer, Numeric,
+                        String, func, true)
 from sqlalchemy.orm import Mapped, mapped_column
 from app.db.session import Base
 
@@ -13,6 +14,11 @@ class Category(Base):
     watch_days: Mapped[int] = mapped_column(Integer)
     discount_days: Mapped[int] = mapped_column(Integer)
     urgent_days: Mapped[int] = mapped_column(Integer)
+    lane: Mapped[str] = mapped_column(String(20), default="regular", server_default="regular")
+    min_days_left: Mapped[int] = mapped_column(Integer, default=7, server_default="7")
+    marketplace_allowed: Mapped[bool] = mapped_column(
+        Boolean, default=True, server_default=true()
+    )
 
 
 class Product(Base):
@@ -26,6 +32,9 @@ class Product(Base):
     barcode: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     unit: Mapped[str] = mapped_column(String(20))
     mrp: Mapped[Decimal] = mapped_column(Numeric(10, 2))
+    date_type: Mapped[str] = mapped_column(
+        String(12), default="best_before", server_default="best_before"
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

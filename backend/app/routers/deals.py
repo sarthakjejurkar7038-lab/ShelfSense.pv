@@ -19,6 +19,7 @@ from app.services.deals import (discount_pct, price_after_discount,
 from app.services.expiry import days_left, expiry_status
 from app.services.notify import notify
 from app.services.orders import release_expired
+from app.services.policy import block_reason
 
 router = APIRouter(prefix="/deals", tags=["deals"])
 
@@ -71,6 +72,11 @@ def suggestion(batch_id: int, db: Session = Depends(get_db),
         warning = "Suggested price is below your cost price."
     elif pct == 0:
         warning = "No discount needed yet."
+
+    rule = block_reason(category, days_left(batch.expiry_date))
+    if rule and status != "EXPIRED":
+        warning = rule
+
     return SuggestionOut(batch_id=batch.id, status=status, suggested_discount_pct=pct,
                          mrp=product.mrp, suggested_price=price,
                          cost_price=batch.cost_price, warning=warning)
@@ -84,6 +90,14 @@ def create_deal(data: DealCreate, db: Session = Depends(get_db),
 
     if batch_status(batch, category) == "EXPIRED":
         raise HTTPException(status_code=400, detail="Expired batch cannot be sold")
+
+    reason = block_reason(category, days_left(batch.expiry_date))
+    if reason:
+        raise HTTPException(
+            status_code=400,
+            detail=reason + " Sell it in your store, return it to the supplier, or donate it.",
+        )
+
     if data.deal_price >= product.mrp:
         raise HTTPException(status_code=400, detail="Deal price must be lower than MRP")
     available = batch.quantity_total - batch.quantity_reserved

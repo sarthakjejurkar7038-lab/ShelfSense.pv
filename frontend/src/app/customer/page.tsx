@@ -37,6 +37,8 @@ type Deal = {
   store_rating: number | null;
   store_rating_count: number;
   ends_at: string | null;
+  date_type: string;
+  lane: string;
 };
 
 type Order = {
@@ -67,6 +69,8 @@ export default function CustomerPage() {
   const [q, setQ] = useState("");
   const [category, setCategory] = useState("");
   const [sort, setSort] = useState("distance");
+  const [lane, setLane] = useState("regular");
+  const [minDays, setMinDays] = useState("0");
   const [categories, setCategories] = useState<Category[]>([]);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -78,7 +82,7 @@ export default function CustomerPage() {
 
   const fail = (e: unknown) => setErr(e instanceof Error ? e.message : "Something went wrong");
 
-  async function loadDeals(at?: { lat: string; lng: string }) {
+  async function loadDeals(at?: { lat: string; lng: string }, laneNow: string = lane) {
     setSearching(true);
     try {
       const params = new URLSearchParams({
@@ -86,6 +90,8 @@ export default function CustomerPage() {
         lng: at?.lng ?? lng,
         radius_km: radius,
         sort,
+        lane: laneNow,
+        min_days: minDays,
       });
       if (q.trim()) params.set("q", q.trim());
       if (category) params.set("category", category);
@@ -217,6 +223,30 @@ export default function CustomerPage() {
 
       {tab === "deals" && (
         <>
+                  <div className="grid grid-cols-2 gap-1 rounded-xl border border-line bg-white p-1">
+            {[
+              ["regular", "Regular deals", "Weeks of shelf life left"],
+              ["eat_today", "Eat today", "Same-day food, deeper discounts"],
+            ].map(([id, label, hint]) => (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={lane === id}
+                onClick={() => {
+                  setLane(id);
+                  loadDeals(undefined, id);
+                }}
+                className={`rounded-lg px-3 py-2 text-left ${
+                  lane === id ? "bg-green-600 text-white" : "text-gray-700 hover:bg-gray-100"
+                }`}
+              >
+                <span className="block text-sm font-semibold">{label}</span>
+                <span className={`block text-xs ${lane === id ? "text-green-100" : "text-gray-500"}`}>
+                  {hint}
+                </span>
+              </button>
+            ))}
+          </div>
           <form onSubmit={search} className="panel space-y-3 p-4">
             <div className="relative">
               <Search
@@ -267,7 +297,16 @@ export default function CustomerPage() {
                   Radius in km
                   <input value={radius} onChange={(e) => setRadius(e.target.value)} inputMode="decimal" className="input mt-1" />
                 </label>
-                <div className="hidden sm:block" />
+                                <label className="text-gray-700">
+                  Shelf life left
+                  <select value={minDays} onChange={(e) => setMinDays(e.target.value)} className="input mt-1">
+                    <option value="0">Any</option>
+                    <option value="7">7 days or more</option>
+                    <option value="14">14 days or more</option>
+                    <option value="30">30 days or more</option>
+                    <option value="60">60 days or more</option>
+                  </select>
+                </label>
                 <label className="text-gray-700">
                   Latitude
                   <input value={lat} onChange={(e) => setLat(e.target.value)} inputMode="decimal" className="input mt-1" />
@@ -329,6 +368,13 @@ export default function CustomerPage() {
                     </span>
                     {d.ends_at && <Countdown endsAt={d.ends_at} />}
                   </div>
+                                    <p className="mt-2 text-sm text-gray-700">
+                    <b>{d.date_type === "use_by" ? "Use by" : "Best before"}</b>{" "}
+                    {new Date(`${d.expiry_date}T00:00:00`).toLocaleDateString("en-IN", {
+                      day: "numeric", month: "short", year: "numeric",
+                    })}
+                    . Check the date before you pay.
+                  </p>
 
                   <div className="mt-3 space-y-1 text-sm text-gray-600">
                     <p className="flex items-center gap-2 font-semibold text-ink">

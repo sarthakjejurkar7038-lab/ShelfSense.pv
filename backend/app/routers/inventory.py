@@ -1,3 +1,4 @@
+from app.services.policy import block_reason
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -32,6 +33,10 @@ def fetch_batches(db: Session, store_id: int):
 
 
 def batch_out(batch: InventoryBatch, product: Product, category: Category) -> BatchOut:
+    left = days_left(batch.expiry_date)
+    status = expiry_status(batch.expiry_date, category.watch_days,
+                           category.discount_days, category.urgent_days)
+    reason = block_reason(category, left)
     return BatchOut(
         id=batch.id,
         product_id=product.id,
@@ -40,9 +45,10 @@ def batch_out(batch: InventoryBatch, product: Product, category: Category) -> Ba
         batch_no=batch.batch_no,
         quantity_available=batch.quantity_total - batch.quantity_reserved,
         expiry_date=batch.expiry_date,
-        days_left=days_left(batch.expiry_date),
-        status=expiry_status(batch.expiry_date, category.watch_days,
-                             category.discount_days, category.urgent_days),
+        days_left=left,
+        status=status,
+        listable=status != "EXPIRED" and reason is None,
+        list_note=reason,
     )
 
 

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { api } from "@/lib/api";
 import BarcodeScanner from "@/components/BarcodeScanner";
 
-type Category = { id: number; name: string };
+type Category = { id: number; name: string; marketplace_allowed?: boolean };
 type Product = { id: number; name: string; unit: string; mrp: string };
 type Lookup = {
   source: string;
@@ -30,7 +30,7 @@ export default function AddStock({
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
   const [p, setP] = useState({
-    name: "", brand: "", barcode: "", unit: "", mrp: "", category_id: "",
+    name: "", brand: "", barcode: "", unit: "", mrp: "", category_id: "", date_type: "best_before",
   });
   const [b, setB] = useState({
     product_id: "", batch_no: "", quantity: "", expiry_date: "", cost_price: "",
@@ -105,6 +105,7 @@ export default function AddStock({
           barcode: p.barcode || null,
           unit: p.unit,
           mrp: Number(p.mrp),
+          date_type: p.date_type,
         }),
       });
       setMsg("Product added. Now add its stock on the right.");
@@ -177,9 +178,20 @@ export default function AddStock({
             onChange={(e) => setP({ ...p, category_id: e.target.value })}
             className="w-full border rounded px-3 py-2">
             {categories.map((c) => (
-              <option key={c.id} value={c.id}>{c.name}</option>
+              <option key={c.id} value={c.id}>
+                {c.name}{c.marketplace_allowed === false ? " (store only)" : ""}
+              </option>
             ))}
           </select>
+              <label className="block text-sm text-gray-600">
+            Date on the pack
+            <select value={p.date_type}
+              onChange={(e) => setP({ ...p, date_type: e.target.value })}
+              className="w-full border rounded px-3 py-2 text-gray-900">
+              <option value="best_before">Best before (quality)</option>
+              <option value="use_by">Use by (safety)</option>
+          </select>
+          </label>
           <button className="w-full bg-green-600 text-white rounded-lg py-2 font-semibold">
             Add product
           </button>

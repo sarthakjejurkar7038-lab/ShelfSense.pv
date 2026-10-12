@@ -10,6 +10,8 @@ type Batch = {
   expiry_date: string;
   days_left: number;
   status: string;
+  listable: boolean;
+  list_note: string | null;
 };
 
 type Deal = {
@@ -87,7 +89,14 @@ export default function DealsPanel({
     (b) =>
       ["URGENT", "DISCOUNT", "WATCH"].includes(b.status) &&
       b.quantity_available > 0 &&
+      b.listable &&
       !activeBatchIds.includes(b.id)
+  );
+  const blocked = batches.filter(
+    (b) =>
+      ["URGENT", "DISCOUNT"].includes(b.status) &&
+      b.quantity_available > 0 &&
+      !b.listable
   );
 
   async function startDeal(b: Batch) {
@@ -176,6 +185,21 @@ export default function DealsPanel({
           </div>
         ))}
       </div>
+            {blocked.length > 0 && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-semibold">Too close to the date for the marketplace</p>
+          <p className="mt-1">
+            Sell these in your store, return them to the supplier, or donate them.
+          </p>
+          <ul className="mt-2 space-y-1">
+            {blocked.map((b) => (
+              <li key={b.id}>
+                {b.product_name}: {b.quantity_available} units, {b.days_left} days left
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {openId !== null && sugg && (
         <form onSubmit={confirmDeal} className="border-2 border-green-600 rounded-lg p-3 mb-4 space-y-2">

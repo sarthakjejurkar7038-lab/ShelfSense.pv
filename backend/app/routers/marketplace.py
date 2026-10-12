@@ -15,6 +15,7 @@ from app.services.deals import discount_pct
 from app.services.expiry import days_left, today_india
 from app.services.geo import distance_km
 from app.services.orders import release_expired
+from app.services.policy import block_reason
 
 router = APIRouter(prefix="/deals", tags=["marketplace"])
 
@@ -34,6 +35,8 @@ def nearby_deals(
     category: str | None = None,
     q: str | None = Query(default=None, max_length=100),
     sort: str = Query("distance", pattern="^(distance|discount|expiry|price)$"),
+    lane: str = Query("regular", pattern="^(regular|eat_today)$"),
+    min_days: int = Query(0, ge=0, le=365),
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
@@ -68,6 +71,11 @@ def nearby_deals(
 
     results = []
     for deal, batch, product, cat, store in rows:
+        left = days_left(batch.expiry_date)
+        if cat.lane != lane or block_reason(cat, left):
+            continue
+        if lane == "regular" and left < min_days:
+            continue
         available = min(deal.quantity_limit, batch.quantity_total - batch.quantity_reserved)
         if available <= 0:
             continue
@@ -87,14 +95,16 @@ def nearby_deals(
             deal_price=deal.deal_price,
             discount_pct=discount_pct(product.mrp, deal.deal_price),
             quantity_available=available, expiry_date=batch.expiry_date,
-            days_left=days_left(batch.expiry_date), store_id=store.id,
+            days_left=left, store_id=store.id,
             store_name=store.name, store_address=store.address,
             distance_km=round(dist, 2),
             pickup_hours=store.pickup_hours,
-            ends_at=deal.ends_at,
             is_favorite=store.id in favorite_ids,
             store_rating=rating,
             store_rating_count=rating_count,
+            ends_at=deal.ends_at,
+            date_type=product.date_type,
+            lane=cat.lane,
         ))
 
     results.sort(key=SORTS[sort])

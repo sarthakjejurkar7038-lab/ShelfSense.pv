@@ -56,3 +56,5 @@ class NearbyDealOut(BaseModel):
     store_rating: float | None = None
     store_rating_count: int = 0
     ends_at: datetime | None = None
+    date_type: str = "best_before"
+    lane: str = "regular"

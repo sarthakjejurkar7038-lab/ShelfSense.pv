@@ -76,13 +76,14 @@ class Shop:
     def customer(self):
         return self.auth(self.user("customer"))
 
-    def open(self, stock=5, expiry_in_days=3, price="18"):
+    def open(self, stock=5, expiry_in_days=3, price="18", min_days=0):
         owner = self.user("merchant")
         merchant = self.auth(owner)
         store = Store(owner_id=owner.id, name="Test Store", address="Main Road 1",
                       pincode="411001", latitude=18.52, longitude=73.85,
                       status="approved")
-        category = Category(name="Dairy", watch_days=4, discount_days=2, urgent_days=1)
+        category = Category(name="Dairy", watch_days=4, discount_days=2, urgent_days=1,
+                            min_days_left=min_days)
         self.db.add_all([store, category])
         self.db.commit()
         product = Product(store_id=store.id, category_id=category.id, name="Milk",
