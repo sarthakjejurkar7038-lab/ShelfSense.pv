@@ -18,6 +18,7 @@ from app.services.mailer import send_email
 from app.services.ratelimit import login_limiter, reset_limiter
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+TERMS_VERSION = "2026-10-12"
 
 
 def issue_tokens(db: Session, user: User) -> Token:
@@ -33,10 +34,21 @@ def issue_tokens(db: Session, user: User) -> Token:
 
 @router.post("/register", response_model=UserOut, status_code=201)
 def register(data: UserCreate, db: Session = Depends(get_db)):
+    if not data.accept_terms:
+        raise HTTPException(
+            status_code=400,
+            detail="Please accept the Terms of Service and the Privacy Policy to create an account.",
+        )
     email = data.email.lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(status_code=400, detail="Email already registered")
-    user = User(email=email, password_hash=hash_password(data.password), role=data.role)
+    user = User(
+        email=email,
+        password_hash=hash_password(data.password),
+        role=data.role,
+        accepted_terms_at=datetime.now(timezone.utc),
+        terms_version=TERMS_VERSION,
+    )
     db.add(user)
     db.commit()
     db.refresh(user)

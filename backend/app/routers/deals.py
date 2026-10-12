@@ -138,16 +138,31 @@ def create_deal(data: DealCreate, db: Session = Depends(get_db),
 @router.get("/mine", response_model=list[DealOut])
 def my_deals(store_id: int, db: Session = Depends(get_db),
              user: User = Depends(require_role("merchant"))):
-    owned_store_or_404(db, store_id, user)
+    store = owned_store_or_404(db, store_id, user)
     release_expired(db)
     rows = db.execute(
-        select(Deal, InventoryBatch, Product)
+        select(Deal, InventoryBatch, Product, Category)
         .join(InventoryBatch, Deal.batch_id == InventoryBatch.id)
         .join(Product, InventoryBatch.product_id == Product.id)
+        .join(Category, Product.category_id == Category.id)
         .where(Deal.store_id == store_id)
         .order_by(Deal.id.desc())
     ).all()
-    return [deal_out(d, b, p) for d, b, p in rows]
+
+    result = []
+    for deal, batch, product, category in rows:
+        out = deal_out(deal, batch, product)
+        if deal.status == "active":
+            if store.status != "approved":
+                out.hidden_reason = "your store is waiting for approval."
+            elif store.is_paused:
+                out.hidden_reason = "your store is paused."
+            else:
+                rule = block_reason(category, days_left(batch.expiry_date))
+                if rule:
+                    out.hidden_reason = rule
+        result.append(out)
+    return result
 
 
 @router.post("/{deal_id}/stop", response_model=DealOut)

@@ -1,5 +1,6 @@
 "use client";
 
+import { PilotBanner, SiteFooter } from "@/components/PilotBanner";
 import type { LucideIcon } from "lucide-react";
 import { LogOut } from "lucide-react";
 import type { ReactNode } from "react";
@@ -26,6 +27,7 @@ export default function AppShell({
 }) {
   return (
     <div className="min-h-screen">
+            <PilotBanner />
       <header className="sticky top-0 z-40 border-b border-line bg-white pt-[env(safe-area-inset-top)]">
         <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-4">
           <Wordmark />
@@ -77,6 +79,7 @@ export default function AppShell({
 
       <main className="mx-auto w-full max-w-5xl space-y-4 px-4 py-5 pb-28 md:pb-10">
         {children}
+                <SiteFooter />
       </main>
 
       {tabs.length > 0 && (

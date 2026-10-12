@@ -13,6 +13,7 @@ export default function Home() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
+  const [agree, setAgree] = useState(false);
   const [role, setRole] = useState<"customer" | "merchant">("customer");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -25,7 +26,7 @@ export default function Home() {
       if (mode === "register") {
         await api("/auth/register", {
           method: "POST",
-          body: JSON.stringify({ email, password, role }),
+          body: JSON.stringify({ email, password, role, accept_terms: agree }),
         });
       }
       await login(email, password);
@@ -53,20 +54,20 @@ export default function Home() {
             them offer it at a fair price to people nearby.
           </p>
 
-          <div className="panel mt-10 max-w-sm border-l-4 border-l-red-600 p-5 text-ink">
+          <div className="panel mt-10 max-w-sm border-l-4 border-l-green-600 p-5 text-ink">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-lg font-semibold leading-snug">Fresh milk</p>
-                <p className="text-sm text-gray-500">500 ml</p>
-                <p className="mt-1 text-sm font-semibold text-red-700">Expires tomorrow</p>
+                <p className="text-lg font-semibold leading-snug">Oat biscuits</p>
+                <p className="text-sm text-gray-500">300 g</p>
+                <p className="mt-1 text-sm font-semibold text-gray-700">6 weeks left</p>
               </div>
               <div className="text-right">
-                <p className="text-3xl font-bold text-green-700">₹18</p>
-                <p className="text-sm text-gray-400 line-through">₹30</p>
+                <p className="text-3xl font-bold text-green-700">₹36</p>
+                <p className="text-sm text-gray-400 line-through">₹50</p>
               </div>
             </div>
             <div className="mt-4">
-              <span className="sticker">40% off</span>
+              <span className="sticker">28% off</span>
             </div>
           </div>
         </div>
@@ -152,6 +153,29 @@ export default function Home() {
               </span>
             </label>
 
+            {mode === "register" && (
+              <label className="flex items-start gap-3 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  required
+                  checked={agree}
+                  onChange={(e) => setAgree(e.target.checked)}
+                  className="mt-1 h-5 w-5 shrink-0 accent-green-600"
+                />
+                <span>
+                  I am 18 or older. I agree to the{" "}
+                  <Link href="/terms" target="_blank" className="font-semibold text-green-700 underline">
+                    Terms of Service
+                  </Link>{" "}
+                  and the{" "}
+                  <Link href="/privacy" target="_blank" className="font-semibold text-green-700 underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+            )}
+
             {error && <Alert kind="error">{error}</Alert>}
 
             <button disabled={loading} className="btn btn-primary w-full">
@@ -179,6 +203,15 @@ export default function Home() {
             >
               {mode === "login" ? "Create an account" : "Log in"}
             </button>
+          </p>
+
+          <p className="mt-8 flex gap-5 text-xs text-gray-500">
+            <Link href="/terms" className="underline">
+              Terms of Service
+            </Link>
+            <Link href="/privacy" className="underline">
+              Privacy Policy
+            </Link>
           </p>
         </div>
       </section>

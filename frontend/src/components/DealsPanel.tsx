@@ -27,6 +27,7 @@ type Deal = {
   days_left: number;
   below_cost: boolean;
   ends_at: string | null;
+  hidden_reason: string | null;
 };
 
 type Suggestion = {
@@ -257,6 +258,9 @@ export default function DealsPanel({
               · {d.quantity_limit} units left
             </p>
             {d.below_cost && <p className="text-orange-700">Below your cost price</p>}
+            {d.status === "active" && d.hidden_reason && (
+              <p className="text-amber-700">Hidden from shoppers: {d.hidden_reason}</p>
+            )}
                         {d.ends_at && d.status === "active" && (
               <p className="text-gray-600">
                 Ends {new Date(d.ends_at).toLocaleString("en-IN")}

@@ -22,6 +22,7 @@ class DealOut(BaseModel):
     expiry_date: date
     days_left: int
     below_cost: bool
+    hidden_reason: str | None = None
     ends_at: datetime | None = None
 
 

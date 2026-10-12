@@ -7,7 +7,7 @@ PASSWORD = "Test@12345"
 
 def register(client, email="a@test.com"):
     r = client.post("/auth/register", json={"email": email, "password": PASSWORD,
-                                            "role": "customer"})
+                                            "role": "customer", "accept_terms": True})
     assert r.status_code == 201
 
 
@@ -67,3 +67,8 @@ def test_reset_request_does_not_reveal_unknown_emails(client, monkeypatch):
     r = client.post("/auth/forgot-password", json={"email": "nobody@test.com"})
     assert r.status_code == 200
     assert sent == []
+
+def test_registration_needs_consent(client):
+    r = client.post("/auth/register", json={"email": "b@test.com", "password": PASSWORD,
+                                            "role": "customer"})
+    assert r.status_code == 400
